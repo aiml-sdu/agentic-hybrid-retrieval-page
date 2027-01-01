@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Reference Architecture for Agentic Hybrid Retrieval in Dataset Search</title>
+<meta name="description" content="A reference architecture for dataset search in which an LLM agent plans queries, combines keyword and semantic search, checks the results and tries again within fixed limits.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agentic Hybrid Retrieval in Dataset Search">
+<meta property="og:description" content="A reference architecture for dataset search in which an LLM agent plans queries, combines keyword and semantic search, checks the results and tries again within fixed limits.">
+<meta property="og:url" content="https://aiml-sdu.github.io/agentic-hybrid-retrieval-page/">
+<meta name="citation_title" content="A Reference Architecture for Agentic Hybrid Retrieval in Dataset Search">
+<meta name="citation_author" content="Terrenzi, Riccardo">
+<meta name="citation_author" content="Konrad, Phongsakon Mark">
+<meta name="citation_author" content="Adam, Tim Lukas">
+<meta name="citation_author" content="Ayvaz, Serkan">
+<meta name="citation_publication_date" content="2026">
+<meta name="citation_conference_title" content="2026 IEEE 23rd International Conference on Software Architecture Companion (ICSA-C)">
+<meta name="citation_doi" content="10.1109/icsa-c68850.2026.00098">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2604.16394">
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/style.css">
+<script defer src="static/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band hero">
+  <div class="in hero-grid">
+    <div>
+      <h1>Dataset search that checks its results and tries again</h1>
+      <p class="lead">A typical dataset search runs your query once. In this architecture, an LLM agent plans the search, judges what comes back, and rewrites the query when the results fall short, all within fixed limits.</p>
+      <p class="paper"><b>A Reference Architecture for Agentic Hybrid Retrieval in Dataset Search</b><br>
+      <a href="https://ricter22.github.io/">Riccardo Terrenzi</a>, Phongsakon Mark Konrad, Tim Lukas Adam and Serkan Ayvaz<br>
+      University of Southern Denmark<br>SAML Workshop, IEEE ICSA 2026</p>
+      <nav class="links" aria-label="Paper links"><a href="https://arxiv.org/abs/2604.16394">arXiv</a><a href="https://arxiv.org/pdf/2604.16394">PDF</a><a href="https://doi.org/10.1109/icsa-c68850.2026.00098">IEEE</a><a href="#cite">Cite</a></nav>
+    </div>
+    <svg viewBox="0 0 520 470" role="img" aria-label="Plan leads to Retrieve, Retrieve to Evaluate. Evaluate returns to Plan if results are not sufficient, or continues to Rerank if they are.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#21130b"/></marker></defs>
+      <g fill="none" stroke="#21130b" stroke-width="6"><path d="M318 88C390 105 432 150 441 200" marker-end="url(#ah)"/><path d="M405 300C370 345 330 362 290 367" marker-end="url(#ah)"/><path d="M103 318C52 250 70 150 158 105" marker-end="url(#ah)" stroke-dasharray="14 9"/></g>
+      <path d="M190 412V448H300" fill="none" stroke="#21130b" stroke-width="6" marker-end="url(#ah)"/>
+      <g fill="#21130b"><rect x="165" y="42" width="150" height="80" rx="8"/><rect x="350" y="212" width="165" height="80" rx="8"/><rect x="100" y="328" width="180" height="80" rx="8"/></g>
+      <rect x="312" y="410" width="150" height="58" rx="8" fill="#fff"/>
+      <g font-family="Archivo,sans-serif" font-weight="800" text-anchor="middle" font-size="28" fill="#fff"><text x="240" y="92">Plan</text><text x="432" y="262">Retrieve</text><text x="190" y="378">Evaluate</text><text x="387" y="448" fill="#21130b">Rerank</text></g>
+      <g font-family="Archivo,sans-serif" font-weight="700" font-size="21" fill="#21130b"><text x="112" y="205">Not good</text><text x="112" y="231">enough</text></g>
+    </svg>
+  </div>
+</header>
+<main id="main">
+<section class="band note-band"><div class="in"><p><b>This is a design paper.</b> It proposes an architecture and a plan to evaluate it. It does not report experimental results.</p></div></section>
+
+<section class="band" id="loop">
+  <div class="in">
+    <h2>Walk through one search</h2>
+    <p class="intro">Queries are often vague, and dataset descriptions are sparse and written without shared vocabulary. One attempt often isn’t enough. Step through a search that needs two rounds.</p>
+    <div class="ctl"><div class="seg" role="group" aria-label="Architecture"><button id="m-one" aria-pressed="true">One agent</button><button id="m-four" aria-pressed="false">Four agents</button></div>
+    <button id="next" class="btn">Next step</button><button id="again" class="btn plain">Start over</button></div>
+    <div class="flow" id="flow"><p class="who" id="who"></p>
+      <div class="st" data-s="plan"><b>Plan</b><span>Rewrite, expand or split the query</span></div>
+      <div class="st" data-s="retrieve"><b>Retrieve</b><span>Search keyword and vector indexes, then fuse</span></div>
+      <div class="st" data-s="evaluate"><b>Evaluate</b><span>Are these candidates good enough?</span></div>
+      <div class="st" data-s="rerank"><b>Rerank</b><span>Compare the top candidates as a list</span></div>
+      <p class="back" id="back">Not sufficient: back to Plan</p></div>
+    <div class="two now"><div aria-live="polite"><h3 id="t"></h3><p id="d"></p></div>
+    <div><h3>What gets logged</h3><ol id="log"></ol></div></div>
+  </div>
+</section>
+
+<section class="band tint" id="fusion">
+  <div class="in">
+    <h2>Two searches, one ranking</h2>
+    <div class="two"><div><p>Keyword search (BM25) is good at exact terms, codes and identifiers. Dense search is good at synonyms and paraphrases. Reciprocal rank fusion combines them using only each dataset’s position in the two lists.</p>
+      <p class="formula">score = w<sub>BM25</sub> / (k + rank<sub>BM25</sub>) + w<sub>dense</sub> / (k + rank<sub>dense</sub>)</p>
+      <label for="w">Weight on keyword search: <output id="wo"></output></label><input type="range" id="w" min="0" max="100" step="5" value="50">
+      <label for="k">Smoothing constant k: <output id="ko"></output></label><input type="range" id="k" min="1" max="100" value="60"></div>
+    <div><div class="scroll"><table id="rrf"><thead><tr><th>Fused</th><th>Dataset</th><th>BM25 rank</th><th>Dense rank</th><th>Score</th></tr></thead><tbody></tbody></table></div>
+      <p class="src">Example ranks, made up for this demo. The paper leaves the weights and k configurable.</p></div></div>
+  </div>
+</section>
+
+<section class="band" id="augment">
+  <div class="in two">
+    <div><h2>Prepare the catalog before anyone searches</h2>
+    <p>Publishers don’t know how people will search for their data. So for each dataset, an LLM writes 5 to 10 queries someone might use to find it. This happens once, offline, and should save rewrites later.</p>
+    <p>The generated queries can replace the metadata in the index, or be added to it. The evaluation will compare both.</p></div>
+    <div><h3>Safeguards</h3><ul><li>Queries may only use what the metadata says.</li><li>If the metadata is not enough, the model answers “unknown”.</li><li>Every record stores the model and prompt version.</li><li>People check a random sample.</li></ul></div>
+  </div>
+</section>
+
+<section class="band tint" id="tradeoffs">
+  <div class="in">
+    <h2>One agent or four? It depends on what you need</h2>
+    <p class="intro">One agent is simpler and gives more for its cost. Four agents, passing each other strictly typed messages, are easier to change, test and audit, but there is more to run and more that can go wrong between them.</p>
+    <div class="scroll"><table class="lv"><thead><tr><th>Quality</th><th>One agent</th><th>Four agents</th></tr></thead><tbody id="lv"></tbody></table></div>
+    <p class="src">Our qualitative assessment, not measurements. Table I.</p>
+  </div>
+</section>
+
+<section class="band" id="bounds">
+  <div class="in">
+    <h2>An agent that has to stop, and can be checked</h2>
+    <ul class="three"><li><h3>Bounded</h3><p>Rounds, tool calls and results per search are capped. If the budget runs out, the system returns the best candidates so far.</p></li>
+    <li><h3>Traceable</h3><p>Each round records the queries, settings, ranked lists, scores and the reason for stopping or continuing.</p></li>
+    <li><h3>Repeatable</h3><p>Models, prompts and settings are versioned, so a run can be replayed and a failure traced to one step.</p></li></ul>
+  </div>
+</section>
+
+<section class="band tint" id="plan">
+  <div class="in">
+    <h2>How we plan to test it</h2>
+    <p class="intro">Seven variants add one idea at a time, so each part’s contribution can be measured. We expect the agent to beat fixed pipelines, prepared catalogs to need fewer rounds, and four agents to beat one. These are hypotheses, not findings.</p>
+    <div class="scroll"><table class="vs"><thead><tr><th>Variant</th><th>Keyword</th><th>Dense</th><th>Fusion</th><th>Agents</th><th>Generated queries</th></tr></thead><tbody id="vs"></tbody></table></div>
+    <p class="src">Planned on ACORDAR 2.0, NTCIR-15 Data Search and TARGET, measuring ranking quality along with rounds, latency, tokens and stability across repeated runs. Table II.</p>
+  </div>
+</section>
+
+<section class="band hero" id="cite">
+  <div class="in two">
+    <div><h2>Cite this paper</h2><p>Terrenzi, R., Konrad, P. M., Adam, T. L. and Ayvaz, S. A Reference Architecture for Agentic Hybrid Retrieval in Dataset Search. In 2026 IEEE 23rd International Conference on Software Architecture Companion (ICSA-C), pp. 542–548. IEEE, 2026.</p>
+    <p class="foot">A project of the <a href="https://aiml-sdu.github.io/">Applied and Interpretable Machine Learning Research Group</a>, University of Southern Denmark.</p></div>
+    <div><pre id="bib" tabindex="0">@inproceedings{terrenzi2026hybrid,
+  title     = {A Reference Architecture for Agentic Hybrid
+               Retrieval in Dataset Search},
+  author    = {Terrenzi, Riccardo and Konrad, Phongsakon Mark
+               and Adam, Tim Lukas and Ayvaz, Serkan},
+  booktitle = {2026 IEEE 23rd International Conference on
+               Software Architecture Companion (ICSA-C)},
+  pages     = {542--548},
+  publisher = {IEEE},
+  year      = {2026},
+  doi       = {10.1109/icsa-c68850.2026.00098}
+}</pre><button id="copy" class="btn">Copy BibTeX</button></div>
+  </div>
+</section>
+</main>
+</body>
+</html>
